@@ -2187,7 +2187,8 @@ rompe el ciclo), pero cada frame nuevo petaba antes de aplicar el tema.
 
 Fix: reescribir la =defface-spec= de ambas faces para romper la herencia
 mutua. Se aplica al cargar (por si ya estan definidas) y de nuevo cuando
-=gnus-group= carga (que es cuando el defface original re-entra en juego).
+=gnus= carga (es =gnus.el= quien define esas faces y re-entra el defface;
+=gnus-group= puede no cargarse nunca, y asi recayo el 2026-09-08).
 
 #+begin_src emacs-lisp
 (defun my/fix-gnus-face-inheritance-cycle ()
@@ -2200,5 +2201,9 @@ Sin esto, crear un frame nuevo (scratchpad Mod+E) peta con inheritance cycle."
          '((t :inherit gnus-group-mail-1-empty)))))
 
 (my/fix-gnus-face-inheritance-cycle)
+;; OJO: las faces las define gnus.el (feature 'gnus), no gnus-group. Si algo carga
+;; solo gnus (message-mode, correo...), el defface restaura el ciclo y un hook
+;; en 'gnus-group jamas salta (recayo el 2026-09-08). Enganchar a 'gnus.
+(with-eval-after-load 'gnus (my/fix-gnus-face-inheritance-cycle))
 (with-eval-after-load 'gnus-group (my/fix-gnus-face-inheritance-cycle))
 #+end_src
