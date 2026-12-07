@@ -143,6 +143,19 @@ Las que no estén aquí usan `my/font-size-default'.")
 (defvar my/font-size-default 18
   "Tamaño base para cualquier máquina no listada. El de siempre.")
 
+(defvar my/font-size-macos 15
+  "Tamaño base en el macOS de macuto (2026-12-07).
+El macOS TAMBIÉN se llama \"macuto\", pero escala solo (Retina): los 36 px de
+Asahi ahí salen gigantes. Mismo tamaño que su Alacritty.")
+
+(defun my/font-base-size ()
+  "Tamaño base de fuente para ESTA máquina.
+En macOS, `my/font-size-macos'; si no, por host y si no, el default."
+  (if (eq system-type 'darwin)
+      my/font-size-macos
+    (or (cdr (assoc (system-name) my/font-size-by-host))
+        my/font-size-default)))
+
 (defun setup-fonts ()
   "Setup main font configuration.
 
@@ -171,8 +184,7 @@ máquina.
 
 macuto = 36 px (el doble, por los 192 de Xft.dpi que declara su config nix).
 El resto = 18, exactamente como antes. Aurin no cambia ni un píxel."
-  (let* ((base-font-size (or (cdr (assoc (system-name) my/font-size-by-host))
-                             my/font-size-default))
+  (let* ((base-font-size (my/font-base-size))
          (nerd-font (find-first-available-font my-nerd-fonts))
          (safe-font (find-first-available-font safe-fonts))
          (main-font-family (or nerd-font safe-font))
@@ -221,10 +233,10 @@ El panel interno de Asahi reporta 0mm de tamaño fisico -> nil."
 (defun my/font-px-for-frame (&optional frame)
   "Tamaño de fuente en pixeles para FRAME segun el DPI real de su monitor.
 Escala el base por host proporcional al DPI. Sin DPI -> base tal cual."
-  (let* ((base (or (cdr (assoc (system-name) my/font-size-by-host))
-                   my/font-size-default))
+  (let* ((base (my/font-base-size))
          (dpi (my/monitor-dpi frame)))
-    (if (and dpi (> dpi 0))
+    ;; En macOS no se escala: el sistema ya lo hace (Retina).
+    (if (and dpi (> dpi 0) (not (eq system-type 'darwin)))
         (max 12 (round (* base (/ dpi my/font-reference-dpi))))
       base)))
 
@@ -1120,7 +1132,10 @@ agenix (privado), no en el repo publico."
 ;; por eso va con forma plana y DESPUES de ese bloque, como t h / t o.)
 
 ;; --- GitHub Copilot ---
+;; En el macOS de macuto, NO (2026-12-07): no se paga ni se usa, y sin su
+;; servidor instalado copilot-mode mataba el daemon al arrancar.
 (use-package! copilot
+  :if (not (eq system-type 'darwin))
   :hook (prog-mode . copilot-mode)
   :bind (:map copilot-completion-map
               ("<tab>" . 'copilot-accept-completion)
